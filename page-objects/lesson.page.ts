@@ -3,27 +3,35 @@ import { type Page, expect } from '@playwright/test';
 export class LessonPage {
   private page: Page;
 
-  // Locators / Các thành phần giao diện
-  private createLessonBtn = () => this.page.locator('button:has-text("Create Lesson"), button:has-text("Tạo bài học")');
-  private lessonNameInput = () => this.page.locator('input[placeholder*="Lesson Name"], input[name="lessonName"]');
-  private submitLessonBtn = () => this.page.locator('button:has-text("Save"), button:has-text("Lưu"), button[type="submit"]');
-  private lessonItem = (lessonName: string) => this.page.locator(`.lesson-item:has-text("${lessonName}"), .tree-item:has-text("${lessonName}")`);
+  // UI Locators
+  private createLessonBtn = () => this.page.locator('button[data-click-id="add to course"]');
+  private addToCourseBtn = () => this.page.locator('#add-to-course-button_11');
+  private openRenameDialogBtn = () => this.page.locator('button:has([data-testid="PagesIcon"]), button:has([data-click-id="PagesIcon"])');
+  private lessonNameInput = () => this.page.locator('input[placeholder="Enter page title"]');
+  private saveLessonBtn = () => this.page.locator('[data-click-id="modal save button"]');
+  private saveEditorBtn = () => this.page.locator('button[aria-label="Save button"]');
+  private closeEditorBtn = () => this.page.getByRole('button', { name: 'Close editor' });
+  private lessonItem = (lessonName: string) => this.page.locator(
+    `[class*="TreeItemTitleBase"]:has-text("${lessonName}"), .lesson-item:has-text("${lessonName}"), .tree-item:has-text("${lessonName}")`
+  );
 
   // Assign Locators
-  private assignBtn = () => this.page.locator('button:has-text("Assign"), button:has-text("Giao bài")');
-  private studentSelect = () => this.page.locator('select[name="studentId"], .student-select');
-  private confirmAssignBtn = () => this.page.locator('button:has-text("Confirm"), button:has-text("Xác nhận")');
-  private assignedLabel = () => this.page.locator('.status-assigned, :has-text("Assigned"), :has-text("Đã giao")');
+  private instructorTreeItem = (lessonName: string) => this.page.locator(
+    `[class*="InstructorTreeItemstyles__InnerInstructorTreeItemContainer"]:has-text("${lessonName}")`
+  );
+  private assignModuleItemBtn = () => this.page.locator('[data-click-id="assign module item"]');
+  private assignPopoverSubmitBtn = () => this.page.locator('[data-click-id="assign popover submit button"]');
+  private unassignModuleItemBtn = () => this.page.locator('[data-click-id="unassign module item"]');
 
   // Highlight Locators
   private lessonContentText = () => this.page.locator('.lesson-content, .content-editor');
-  private highlightToolBtn = () => this.page.locator('button[title*="Highlight"], button:has-text("Tô sáng"), .btn-highlight');
+  private highlightToolBtn = () => this.page.locator('button[title*="Highlight"], .btn-highlight');
   private highlightedTextSpan = (text: string) => this.page.locator(`mark:has-text("${text}"), span.highlighted:has-text("${text}")`);
 
   // AI Assistant Locators
-  private aiSidepanelBtn = () => this.page.locator('button:has-text("Ask AI"), button:has-text("AI hỗ trợ")');
+  private aiSidepanelBtn = () => this.page.locator('button:has-text("Ask AI")');
   private aiInput = () => this.page.locator('textarea[placeholder*="Ask AI"], .ai-input');
-  private aiSubmitBtn = () => this.page.locator('.ai-submit, button:has-text("Send"), button:has-text("Gửi")');
+  private aiSubmitBtn = () => this.page.locator('.ai-submit, button:has-text("Send")');
   private aiResponse = () => this.page.locator('.ai-response, .ai-message-bubble');
 
   constructor(page: Page) {
@@ -31,49 +39,53 @@ export class LessonPage {
   }
 
   /**
-   * Tạo bài học mới
-   * @param lessonName Tên bài học
+   * Create a new lesson
+   * @param lessonName Lesson name
    */
   async createLesson(lessonName: string) {
     await this.createLessonBtn().click();
+    await this.addToCourseBtn().click();
+    await this.openRenameDialogBtn().click();
     await this.lessonNameInput().fill(lessonName);
-    await this.submitLessonBtn().click();
+    await this.saveLessonBtn().click();
+    await this.saveEditorBtn().click();
+    await this.closeEditorBtn().click();
   }
 
   /**
-   * Xác minh bài học đã được tạo thành công
+   * Verify the lesson was successfully created
    */
   async verifyLessonCreated(lessonName: string) {
     await expect(this.lessonItem(lessonName).first()).toBeVisible({ timeout: 10000 });
   }
 
   /**
-   * Giao bài học cho học sinh
-   * @param studentName Tên hoặc ID học sinh
+   * Assign lesson to student
+   * @param lessonName Lesson name to assign
    */
-  async assignLessonToStudent(studentName: string) {
-    await this.assignBtn().click();
-    await this.studentSelect().selectOption({ label: studentName });
-    await this.confirmAssignBtn().click();
+  async assignLessonToStudent(lessonName: string) {
+    await this.instructorTreeItem(lessonName).click();
+    await this.assignModuleItemBtn().click();
+    await this.assignPopoverSubmitBtn().click();
   }
 
   /**
-   * Xác minh bài học đã được giao thành công
+   * Verify the lesson was successfully assigned
    */
   async verifyLessonAssigned() {
-    await expect(this.assignedLabel().first()).toBeVisible({ timeout: 10000 });
+    await expect(this.unassignModuleItemBtn().first()).toBeVisible({ timeout: 10000 });
   }
 
   /**
-   * Tô sáng (highlight) một đoạn văn bản trong bài học
-   * @param text Đoạn văn bản cần tô sáng
+   * Highlight a section of text in the lesson
+   * @param text The text to highlight
    */
   async highlightContent(text: string) {
-    // Để mô phỏng bôi đen text trong môi trường kiểm thử tự động:
-    // Click vào vùng nội dung bài học, chọn text và click nút highlight
+    // Simulates selecting text in an automated test environment:
+    // Click the lesson content area, select text, and click the highlight button
     await this.lessonContentText().click();
     await this.page.evaluate((targetText) => {
-      // Giả lập bôi đen văn bản phía client
+      // Simulate client-side text selection
       const element = document.querySelector('.lesson-content, .content-editor');
       if (element) {
         const range = document.createRange();
@@ -89,15 +101,15 @@ export class LessonPage {
   }
 
   /**
-   * Xác minh văn bản được tô sáng thành công
+   * Verify that the text was successfully highlighted
    */
   async verifyContentHighlighted(text: string) {
     await expect(this.highlightedTextSpan(text).first()).toBeVisible({ timeout: 10000 });
   }
 
   /**
-   * Đặt câu hỏi cho AI hỗ trợ học tập
-   * @param question Câu hỏi cần trợ giúp
+   * Ask the AI assistant a question
+   * @param question The question to ask
    */
   async askAI(question: string) {
     await this.aiSidepanelBtn().click();
@@ -106,7 +118,7 @@ export class LessonPage {
   }
 
   /**
-   * Xác minh AI phản hồi thành công
+   * Verify the AI responded successfully
    */
   async verifyAIResponse() {
     await expect(this.aiResponse().first()).toBeVisible({ timeout: 15000 });
